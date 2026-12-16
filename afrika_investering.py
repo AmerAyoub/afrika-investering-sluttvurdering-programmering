@@ -265,7 +265,6 @@ for land in samlede_score:
             "mangler en eller flere scorer"
         )
 
-# Midlertidig testutskrift for Botswana (fjernes ved sluttkontroll).
 # --------------------------------------------------
 # 9. VELGER TOPP 10 LAND
 # Finner landet med høyest score én etter én
@@ -440,7 +439,6 @@ fred_serier = {
 start_date = f"{start_år}-01-01"
 slutt_date = f"{slutt_år}-12-31"
 
-# Testutskrift for valgt FRED-periode.
 # Basis-URL for FRED.
 # series/observations brukes for å hente selve datapunktene.
 fred_url_base = (
@@ -454,7 +452,6 @@ file_type = "json"
 # 12. HENTER OG LAGRER FRED-DATA
 # --------------------------------------------------
 
-fred_data = {}
 fred_objekter = []
 
 class FredApi(ApiBase):
@@ -524,12 +521,6 @@ for land in topp_10_iso3:
                 else:
                     print("Feil ved henting av data for", land, indikator)
 
-                # Lager en dictionary for landet hvis den ikke finnes
-                if land not in fred_data:
-                    fred_data[land] = {}
-
-                # Lagrer FRED-dataene under riktig indikator
-                fred_data[land][indikator] = data_fred
 
             else:
                 print(
@@ -537,7 +528,7 @@ for land in topp_10_iso3:
                     indikator,
                     "mangler serie_id"
                 )
-            
+
 
     else:
         print(f"{land} mangler FRED-serier og blir ikke analysert videre.")
@@ -576,7 +567,6 @@ fred_alle_gjennomsnitt = beregn_gjennomsnitt(fred_gruppert_data, indikatorer_fre
 
 fred_alle_endringer = beregn_endring(fred_gruppert_data, start_år, slutt_år, indikatorer_fred)
 
-# Midlertidig testutskrift for Botswana (fjernes ved sluttkontroll).
 
 # --------------------------------------------------
 # 16. SAMLER FRED-RESULTATER
@@ -590,20 +580,9 @@ for land in fred_gruppert_data:
         "endring": fred_alle_endringer[land]
     }
 
-# --------------------------------------------------
-# 17. KOMBINERER RESULTATER FRA BEGGE API-ENE
-# --------------------------------------------------
-samlede_resultater = {}
-
-for land in topp_10_iso3:
-    if land in fred_resultater:
-        samlede_resultater[land] = {
-            "fred": fred_resultater[land],
-            "world_bank": resultater[land]
-        }
 
 # --------------------------------------------------
-# 18. NORMALISERING AV FRED-INDIKATORER
+# 17. NORMALISERING AV FRED-INDIKATORER
 # --------------------------------------------------
 
 # ---------- UNGDOMSLEDIGHET ----------
@@ -642,7 +621,7 @@ for land, verdi in fred_reer_standardavvik.items():
 reer_score = normaliser(reer_data, "reer")
 
 # --------------------------------------------------
-# 19. SAMLER NORMALISERTE FRED-SCORER
+# 18. SAMLER NORMALISERTE FRED-SCORER
 # --------------------------------------------------
 # Bare land med score for alle tre FRED-indikatorer tas med videre.
 fred_samlede_score = {}
@@ -661,7 +640,7 @@ for land in topp_10_iso3:
         }
 
 # --------------------------------------------------
-# 20. BEREGNER SAMLET FRED-SCORE
+# 19. BEREGNER SAMLET FRED-SCORE
 # --------------------------------------------------
 
 # De tre FRED-indikatorene vektes likt.
@@ -683,13 +662,7 @@ for land, indikator_score in fred_samlede_score.items():
         fred_samlet_score[land] = float(np.mean(verdier))
 
 # --------------------------------------------------
-# 21. RANGERER LAND ETTER FRED-SCORE
-# --------------------------------------------------
-
-fred_rangering = ranger_land(fred_samlet_score, len(fred_samlet_score))
-
-# --------------------------------------------------
-# 22. KOMBINERER WORLD BANK-SCORE OG FRED-SCORE
+# 20. KOMBINERER WORLD BANK-SCORE OG FRED-SCORE
 # --------------------------------------------------
 while True:
     worldbank_prosent = input("oppgi prosentandel for World Bank (større enn 0 og mindre enn 100): ")
@@ -712,17 +685,17 @@ fred_vekt = 1 - worldbank_vekt
 endelig_score = {}
 
 for land, score in fred_samlet_score.items():
-    endelig_score[land] = fred_vekt * fred_samlet_score[land] + worldbank_vekt * samlet_score[land]
+    endelig_score[land] = fred_vekt * score + worldbank_vekt * samlet_score[land]
 
 # --------------------------------------------------
-# 23. ENDELIG RANGERING
+# 21. ENDELIG RANGERING
 # --------------------------------------------------
 
 endelig_rangering = ranger_land(endelig_score, len(endelig_score))
 
 
 # --------------------------------------------------
-# 24. INVESTERINGSANBEFALING
+# 22. INVESTERINGSANBEFALING
 # --------------------------------------------------
 # Første tuppel i rangeringen inneholder landet med høyest modellscore.
 if len(endelig_rangering) == 0:
@@ -734,7 +707,7 @@ else:
     anbefalt_score = endelig_rangering[0][1]
 
 # --------------------------------------------------
-# 25. PRESENTERER RESULTATENE
+# 23. PRESENTERER RESULTATENE
 # --------------------------------------------------
 # ISO3-kodene beholdes slik at alle land kan vises uten en ekstra navneliste.
 print("\n" + "=" * 66)
@@ -758,22 +731,59 @@ print(f"Anbefalt score: {anbefalt_score:.4f}")
 print("Anbefalingen er basert på modellens indikatorer, ikke en fullstendig investeringsvurdering.")
 
 # --------------------------------------------------
-# 26. EKSPORTERER RESULTATENE TIL CSV
+# 24. EKSPORTERER RESULTATENE TIL CSV
 # --------------------------------------------------
-# Semikolon og desimalkomma gjør filen egnet for norsk Excel.
+# Semikolon brukes som skilletegn i CSV-filen.
+# Desimaltall eksporteres med desimalpunktum.
 # UTF-8 med BOM bidrar til riktig visning av norske tegn.
 filnavn = "investeringsresultater.csv"
 
 try:
     with open(filnavn, "w", newline="", encoding="utf-8-sig") as fil:
         skriver = csv.writer(fil, delimiter=";")
+
         skriver.writerow([
-            "Rangering", "Land (ISO3)", "World Bank-score", "FRED-score",
-            "Endelig score", "Startår", "Sluttår", "World Bank-vekt (%)",
-            "FRED-vekt (%)"
+            "Rangering",
+            "Land (ISO3)",
+            "World Bank-score",
+            "FRED-score",
+            "Endelig score",
+            "Startår",
+            "Sluttår",
+            "World Bank-vekt (%)",
+            "FRED-vekt (%)",
+            "Endring BNP-vekst (prosentpoeng)",
+            "Endring BNP per innbygger (USD)",
+            "Endring FDI (prosentpoeng)",
+            "Endring inflasjon (prosentpoeng)",
+            "Endring ungdomsledighet (prosentpoeng)",
+            "Endring offentlig gjeld (prosentpoeng)",
+            "Endring REER (indekspoeng)"
         ])
 
         for nr, (land, score) in enumerate(endelig_rangering, start=1):
+
+            wb_endringer = resultater[land]["endring"]
+            fred_endringer = fred_resultater[land]["endring"]
+
+            endringsverdier = []
+
+            for indikator in indikatorer_worldbank:
+                verdi = wb_endringer.get(indikator)
+
+                if verdi is not None:
+                    endringsverdier.append(round(verdi, 4))
+                else:
+                    endringsverdier.append("")
+
+            for indikator in ["ungdomsledighet", "offentlig_gjeld", "reer"]:
+                verdi = fred_endringer.get(indikator)
+
+                if verdi is not None:
+                    endringsverdier.append(round(verdi, 4))
+                else:
+                    endringsverdier.append("")
+
             skriver.writerow([
                 nr,
                 land,
@@ -784,7 +794,7 @@ try:
                 slutt_år,
                 worldbank_prosent,
                 round(fred_vekt * 100, 4)
-            ])
+            ] + endringsverdier)
 
     print(f"\nResultatene er lagret i {filnavn}.")
 

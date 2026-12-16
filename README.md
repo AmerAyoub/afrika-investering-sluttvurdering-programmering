@@ -138,8 +138,8 @@ og verdien i startåret.
 
 Dersom en av verdiene mangler, beregnes ikke endringen.
 
-Endringene brukes til å undersøke den økonomiske utviklingen,
-men inngår ikke i rangeringen.
+Endringene eksporteres til CSV-filen for videre analyse
+av den økonomiske utviklingen, men inngår ikke i rangeringen.
 
 #### Normalisering
 
@@ -256,6 +256,10 @@ FRED bruker en egen serie-ID for hver tidsserie.
 
 Serie-ID-ene er organisert i en nestet dictionary
 med landkoder og indikatorer.
+
+Dictionaryen inneholder serieoppsett for 20 land.
+Programmet henter tilgjengelige serier for opptil ti land
+fra World Bank-rangeringen.
 
 Eksempel på serie-ID-er for Botswana:
 
@@ -642,7 +646,7 @@ oppdateres.
 
 Resultatene lagres i filen `investeringsresultater.csv`.
 
-Filen inneholder:
+CSV-filen inneholder 16 kolonner:
 
 - Rangering
 - Landkode
@@ -651,13 +655,22 @@ Filen inneholder:
 - Endelig score
 - Startår
 - Sluttår
-- World Bank-vekt
-- FRED-vekt
+- World Bank-vekt (%)
+- FRED-vekt (%)
+- Endring BNP-vekst (prosentpoeng)
+- Endring BNP per innbygger (USD)
+- Endring FDI (prosentpoeng)
+- Endring inflasjon (prosentpoeng)
+- Endring ungdomsledighet (prosentpoeng)
+- Endring offentlig gjeld (prosentpoeng)
+- Endring REER (indekspoeng)
+
+Dersom en endringsberegning mangler, blir feltet tomt.
 
 CSV-filen bruker semikolon som skilletegn,
-desimalpunktum og UTF-8 som tegnkoding.
+desimalpunktum og UTF-8 med BOM som tegnkoding.
 
-Scorene avrundes til fire desimaler ved eksport.
+Scorene og endringsverdiene avrundes til fire desimaler ved eksport.
 Avrundingen påvirker ikke selve rangeringen.
 
 Filen overskrives ved hver vellykket eksport.
@@ -685,8 +698,8 @@ kan filen importeres på følgende måte:
 7. Velg **Lukk og last inn**.
 
 Import av en tidligere versjon av CSV-filen ble testet.
-Excel-importen er ikke testet på nytt etter den siste
-endringen av eksportkoden.
+Den nyeste CSV-filen er kontrollert, men Excel-importen
+er ikke testet separat her.
 
 
 ## 10. Feilhåndtering og begrensninger
@@ -754,6 +767,22 @@ undervisningen i uke 43.
 | Endring av duplikatkontrollen | Programmet kjører og gir samme rangering. |
 | CSV-eksport etter endringene | Programmet rapporterer at resultatene er lagret. |
 
+### Testing etter kodeforenklinger (etter innlevering)
+
+Overflødige datastrukturer ble fjernet for å gjøre programmet
+enklere og mer oversiktlig.
+
+| Test | Resultat |
+|---|---|
+| Fjerning av `fred_data` | Uendret rangering og viste scorer. |
+| Fjerning av `samlede_resultater` | Uendret rangering og viste scorer. |
+| Direkte uthenting av endringer | CSV-eksport gjennomført. |
+| Kontroll av CSV-innhold | Seks land og 16 kolonner. |
+| Fjerning av ubrukt FRED-rangering | Koden er kontrollert; ny API-kjøring gjenstår. |
+
+Testene av datastrukturene ble gjennomført med analyseperioden
+2015–2024 og vektingen 60/40.
+
 ### Manuell kontroll av beregninger
 
 For å kontrollere at programmet beregner riktige verdier,
@@ -802,7 +831,7 @@ beregningene og presentasjonen av resultatene.
 | Utvide FRED-data med flere land | Inkludere flere land i analysen |
 | Teste ulike vekter og normaliseringsmetoder | Undersøke hvordan resultatene påvirkes |
 | Bruke Matplotlib til visualisering | Gjøre resultatene lettere å forstå |
-| Eksportere flere analyseresultater til CSV | Gjøre resultatene tilgjengelige for videre analyse i Excel |
+| Eksportere gjennomsnitt og årlige observasjoner til CSV | Gi et mer detaljert grunnlag for videre analyse i Excel |
 
 ## 12. Dokumentasjonskvalitet
 
